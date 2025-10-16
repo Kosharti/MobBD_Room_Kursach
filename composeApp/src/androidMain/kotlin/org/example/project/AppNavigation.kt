@@ -18,13 +18,17 @@ import org.example.project.portfolio.ProfilePage
 import org.example.project.recommendation.RecommendationPage
 import org.example.project.splashScreen.SplashScreen
 import org.example.project.splashScreen.SplashViewModel
+import org.example.project.viewmodel.PortfolioViewModel
 
 @Composable
-fun AppNavigation() {
+fun AppNavigation(
+    portfolioViewModel: PortfolioViewModel
+) {
     val navController = rememberNavController()
     val splashViewModel: SplashViewModel = viewModel()
 
-    NavHost(navController = navController, startDestination = "splash", modifier = Modifier.fillMaxWidth().background(Color(0xFFF4CCFC))) {
+    NavHost(navController = navController, startDestination = "splash",
+        modifier = Modifier.fillMaxWidth().background(Color(0xFFF4CCFC))) {
         composable(route = "splash") { SplashScreen(navController, splashViewModel) }
         composable(
             route = "main",
@@ -32,7 +36,9 @@ fun AppNavigation() {
             exitTransition = { slideOutHorizontally(targetOffsetX = { -300 }, animationSpec = tween(200)) + fadeOut() },
             popEnterTransition = { slideInHorizontally(initialOffsetX = { -300 }, animationSpec = tween(200)) + fadeIn() },
             popExitTransition = { slideOutHorizontally(targetOffsetX = { -300 }, animationSpec = tween(200)) + fadeOut() }
-        ) { RecommendationPage(navController) }
+        ) {
+            RecommendationPage(navController, portfolioViewModel)
+        }
 
         composable(
             route = "profile",
@@ -40,7 +46,8 @@ fun AppNavigation() {
             exitTransition = { slideOutHorizontally(targetOffsetX = { -300 }, animationSpec = tween(200)) + fadeOut() },
             popEnterTransition = { slideInHorizontally(initialOffsetX = { -300 }, animationSpec = tween(200)) + fadeIn() },
             popExitTransition = { slideOutHorizontally(targetOffsetX = { 300 }, animationSpec = tween(200)) + fadeOut() }
-        ) { ProfilePage(navController) }
-
+        ) {
+            ProfilePage(navController, portfolioViewModel)
+        }
     }
 }

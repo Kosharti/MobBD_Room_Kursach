@@ -14,6 +14,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,12 +31,21 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import kotlinx.coroutines.flow.collectLatest
 import org.example.project.R
 import org.example.project.portfolio.components.CustomClickable
-
+import org.example.project.viewmodel.PortfolioViewModel
 
 @Composable
-fun ProfileButton(navController: NavController) {
+fun ProfileButton(navController: NavController, viewModel: PortfolioViewModel) {
+    var totalPortfolioValue by remember { mutableStateOf(0.0) }
+
+    LaunchedEffect(Unit) {
+        viewModel.totalPortfolioValue.collectLatest { totalValue ->
+            totalPortfolioValue = totalValue
+        }
+    }
+
     CustomClickable(
         onClick = { navController.navigate("profile") },
         shape = RoundedCornerShape(16.dp)
@@ -41,19 +55,21 @@ fun ProfileButton(navController: NavController) {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(vertical = 8.dp)
         ) {
             Avatar(isTrader = true)
             Spacer(modifier = Modifier.width(12.dp))
             Column {
                 Text(
-                    text = "Привет,",
+                    text = "Привет, Лера",
                     fontFamily = FontFamily(Font(R.font.montserrat_bold)),
                     fontSize = 18.sp
                 )
                 Text(
-                    text = "Лера",
+                    text = "Портфель: ${"%.2f".format(totalPortfolioValue)} ₽",
                     fontFamily = FontFamily(Font(R.font.montserrat_medium)),
-                    fontSize = 16.sp
+                    fontSize = 14.sp,
+                    color = Color(0xFF744B93)
                 )
             }
         }

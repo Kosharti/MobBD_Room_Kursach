@@ -39,6 +39,7 @@ import org.example.project.trade.components.InfoBoxData
 import org.example.project.trade.components.StockInfo
 import org.example.project.trade.components.TradeModalSheet
 import org.example.project.trade.components.TradeType
+import org.example.project.viewmodel.PortfolioViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,7 +49,8 @@ fun StockModalSheet(
     onDismiss: () -> Unit,
     onStockChange: (Stock) -> Unit,
     portfolio: Map<String, Int> = emptyMap(),
-    onTradeCompleted: ((String, Int, TradeType) -> Unit)? = null // Колбэк для обновления портфеля
+    onTradeCompleted: ((String, Int, TradeType) -> Unit)? = null,
+    viewModel: PortfolioViewModel? = null
 ) {
     val currentIndex = stocks.indexOf(currentStock)
     val hasPrevious = currentIndex > 0
@@ -112,7 +114,6 @@ fun StockModalSheet(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            // Показываем текущее количество в портфеле если есть
             val currentQuantity = portfolio[currentStock.stockName] ?: 0
             if (currentQuantity > 0) {
                 Text(
@@ -182,7 +183,6 @@ fun StockModalSheet(
         }
     }
 
-    // Модальное окно торговли
     if (showTradeModal && tradeType != null) {
         TradeModalSheet(
             stock = currentStock,
@@ -192,14 +192,18 @@ fun StockModalSheet(
                 tradeType = null
             },
             onConfirm = { quantity ->
-                // Вызываем колбэк для обновления портфеля
+                viewModel?.executeTrade(
+                    currentStock.stockName,
+                    quantity,
+                    currentStock.price,
+                    tradeType!!
+                )
                 onTradeCompleted?.invoke(currentStock.stockName, quantity, tradeType!!)
             },
             currentPortfolio = portfolio
         )
     }
 }
-
 
 @Composable
 fun StockTopBar(

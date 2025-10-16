@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,12 +31,15 @@ import org.example.project.Stock
 import org.example.project.portfolio.components.CustomClickable
 import org.example.project.stocks
 import org.example.project.trade.StockModalSheet
+import org.example.project.viewmodel.PortfolioViewModel
 
 @Composable
-fun StocksList() {
+fun StocksList(
+    portfolio: Map<String, Int>,
+    viewModel: PortfolioViewModel
+) {
     var showModal by remember { mutableStateOf(false) }
     var selectedStock by remember { mutableStateOf<Stock?>(null) }
-
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -44,6 +48,7 @@ fun StocksList() {
         items(stocks) { stock ->
             StockCard(
                 stock = stock,
+                portfolio = portfolio,
                 onClick = {
                     selectedStock = stock
                     showModal = true
@@ -60,7 +65,9 @@ fun StocksList() {
                 onDismiss = { showModal = false },
                 onStockChange = { newStock ->
                     selectedStock = newStock
-                }
+                },
+                portfolio = portfolio,
+                viewModel = viewModel
             )
         }
     }
@@ -69,6 +76,7 @@ fun StocksList() {
 @Composable
 fun StockCard(
     stock: Stock,
+    portfolio: Map<String, Int>,
     onClick: () -> Unit
 ) {
     val isPositiveGrowth = stock.growthPercentage >= 0
@@ -81,6 +89,8 @@ fun StockCard(
         "%.2f".format(stock.price * (stock.growthPercentage / 100))
     }
 
+    val quantityInPortfolio = portfolio[stock.stockName] ?: 0
+
     CustomClickable(
         onClick = onClick,
         backgroundColor = Color.Transparent,
@@ -89,7 +99,8 @@ fun StockCard(
     ) {
         Row(
             modifier = Modifier
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -116,6 +127,14 @@ fun StockCard(
                         fontWeight = FontWeight.W400,
                         color = Color(0xFF6D6D6D)
                     )
+                    if (quantityInPortfolio > 0) {
+                        Text(
+                            text = "В портфеле: $quantityInPortfolio шт",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.W400,
+                            color = Color(0xFF744B93)
+                        )
+                    }
                 }
             }
 

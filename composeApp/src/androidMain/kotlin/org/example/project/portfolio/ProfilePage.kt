@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,31 +36,35 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import kotlinx.coroutines.flow.collectLatest
 import org.example.project.R
 import org.example.project.Stock
 import org.example.project.portfolio.components.CustomClickable
 import org.example.project.portfolio.components.TopBar
 import org.example.project.stocks
 import org.example.project.trade.StockModalSheet
+import org.example.project.viewmodel.PortfolioViewModel
 
 @Composable
 fun ProfilePage(
     navController: NavController,
-    portfolio: Map<String, Int> = mapOf( // Пример данных портфеля
-        "SBER" to 10,
-        "MTSS" to 5,
-        "VKCO" to 8,
-        "YDEX" to 2
-    )
+    viewModel: PortfolioViewModel
 ) {
     var showStockModal by remember { mutableStateOf(false) }
     var selectedStock by remember { mutableStateOf<Stock?>(null) }
+    var portfolio by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    var totalPortfolioValue by remember { mutableStateOf(0.0) }
+    var portfolioChange by remember { mutableStateOf(0.0) }
 
-    // Вычисляем общую стоимость портфеля
-    val totalPortfolioValue = remember(portfolio) {
-        portfolio.entries.sumOf { (stockName, quantity) ->
-            val stock = stocks.find { it.stockName == stockName }
-            (stock?.price ?: 0.0) * quantity
+    LaunchedEffect(Unit) {
+        viewModel.getPortfolioMap().collectLatest { portfolioMap ->
+            portfolio = portfolioMap
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.totalPortfolioValue.collectLatest { totalValue ->
+            totalPortfolioValue = totalValue
         }
     }
 
@@ -74,12 +79,13 @@ fun ProfilePage(
 
         Spacer(modifier = Modifier.height(32.dp))
 
-        // Карточка общей стоимости портфеля
-        PortfolioValueCard(totalPortfolioValue)
+        PortfolioValueCard(
+            totalValue = totalPortfolioValue,
+            portfolioChange = portfolioChange
+        )
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Список акций в портфеле
         PortfolioStocksList(
             portfolio = portfolio,
             onStockClick = { stock ->
@@ -89,11 +95,10 @@ fun ProfilePage(
         )
     }
 
-    // Модальное окно для акции
     if (showStockModal && selectedStock != null) {
         StockModalSheet(
             currentStock = selectedStock!!,
-            stocks = stocks.filter { portfolio.containsKey(it.stockName) }, // Только акции из портфеля
+            stocks = stocks.filter { portfolio.containsKey(it.stockName) },
             onDismiss = {
                 showStockModal = false
                 selectedStock = null
@@ -101,14 +106,19 @@ fun ProfilePage(
             onStockChange = { newStock ->
                 selectedStock = newStock
             },
-            portfolio = portfolio
+            portfolio = portfolio,
+            viewModel = viewModel
         )
     }
 }
 
-// Карточка общей стоимости портфеля
 @Composable
-fun PortfolioValueCard(totalValue: Double) {
+fun PortfolioValueCard(
+    totalValue: Double,
+    portfolioChange: Double
+) {
+    val isPositive = portfolioChange >= 0
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -136,38 +146,10 @@ fun PortfolioValueCard(totalValue: Double) {
                 color = Color(0xFF744B93)
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Изменение стоимости портфеля (можно добавить логику расчета)
-            val portfolioChange = 1250.50 // Пример изменения
-            val isPositive = portfolioChange >= 0
-            val changeColor = if (isPositive) Color(0xFF008000) else Color(0xFFFF0000)
-            val changeText = if (isPositive) "+${"%.2f".format(portfolioChange)}" else "${"%.2f".format(portfolioChange)}"
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "$changeText ₽",
-                    fontFamily = FontFamily(Font(R.font.montserrat_medium)),
-                    fontSize = 14.sp,
-                    color = changeColor
-                )
-
-                Spacer(modifier = Modifier.width(4.dp))
-
-                Icon(
-                    painter = if (isPositive) painterResource(R.drawable.arrow_up) else painterResource(R.drawable.arrow_down),
-                    contentDescription = if (isPositive) "Growth" else "Decline",
-                    tint = changeColor,
-                    modifier = Modifier.size(12.dp)
-                )
-            }
         }
     }
 }
 
-// Список акций в портфеле
 @Composable
 fun PortfolioStocksList(
     portfolio: Map<String, Int>,
@@ -176,7 +158,6 @@ fun PortfolioStocksList(
     val portfolioStocks = stocks.filter { portfolio.containsKey(it.stockName) }
 
     if (portfolioStocks.isEmpty()) {
-        // Сообщение если портфель пуст
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
@@ -184,11 +165,10 @@ fun PortfolioStocksList(
                 .fillMaxSize()
                 .padding(32.dp)
         ) {
-            Icon(
-                painter = painterResource(R.drawable.portfolio_empty), // Добавьте иконку для пустого портфеля
+            Image(
+                painter = painterResource(R.drawable.portfolio_empty),
                 contentDescription = "Empty portfolio",
-                tint = Color(0xFFD197C3),
-                modifier = Modifier.size(80.dp)
+                modifier = Modifier.size(140.dp)
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -228,7 +208,6 @@ fun PortfolioStocksList(
     }
 }
 
-// Карточка акции в портфеле
 @Composable
 fun PortfolioStockCard(
     stock: Stock,
@@ -253,7 +232,6 @@ fun PortfolioStockCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            // Левая часть: иконка и информация об акции
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -292,7 +270,6 @@ fun PortfolioStockCard(
                 }
             }
 
-            // Правая часть: стоимость и изменение
             Column(
                 horizontalAlignment = Alignment.End
             ) {

@@ -8,23 +8,42 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import kotlinx.coroutines.flow.collectLatest
 import org.example.project.recommendation.components.ProfileButton
 import org.example.project.recommendation.components.StocksList
+import org.example.project.viewmodel.PortfolioViewModel
 
 @Composable
 fun RecommendationPage(
-    navController: NavController
-){
+    navController: NavController,
+    viewModel: PortfolioViewModel
+) {
+    var portfolio by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+
+    LaunchedEffect(Unit) {
+        viewModel.getPortfolioMap().collectLatest { portfolioMap ->
+            portfolio = portfolioMap
+        }
+    }
+
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.background(Color(0xFFF4CCFC)).fillMaxSize().padding(vertical = 45.dp, horizontal = 24.dp)
+        modifier = Modifier
+            .background(Color(0xFFF4CCFC))
+            .fillMaxSize()
+            .padding(vertical = 45.dp, horizontal = 24.dp)
     ) {
-        ProfileButton(navController)
+        ProfileButton(navController, viewModel)
         Spacer(
             Modifier
                 .fillMaxWidth()
@@ -32,6 +51,6 @@ fun RecommendationPage(
                 .background(color = Color.LightGray)
                 .height(1.5.dp)
         )
-        StocksList()
+        StocksList(portfolio = portfolio, viewModel = viewModel)
     }
 }
